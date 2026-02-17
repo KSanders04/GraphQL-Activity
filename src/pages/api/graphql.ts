@@ -3,6 +3,7 @@ import { startServerAndCreateNextHandler } from "@as-integrations/next";
 import { NextApiHandler, NextApiRequest, NextApiResponse } from "next";
 import { resolvers } from "../../../graphql/resolver";
 import { typeDefs } from "../../../graphql/schema";
+import dbConnect from "../../../middleware/db-connect";
 
 const server = new ApolloServer({
   resolvers,
@@ -18,13 +19,16 @@ const allowCors =
     res.setHeader("Access-Control-Allow-Methods", "GET, POST");
     res.setHeader("Access-Control-Allow-Headers", "*");
     res.setHeader("Access-Control-Allow-Credentials", "true");
-
     if (req.method === "OPTIONS") {
       res.status(200).end();
-      return;
     }
-
     return await fn(req, res);
   };
 
-export default allowCors(handler);
+const connectDB =
+  (fn: NextApiHandler) => async (req: NextApiRequest, res: NextApiResponse) => {
+    await dbConnect();
+    return await fn(req, res);
+  };
+
+export default connectDB(allowCors(handler));
